@@ -1,0 +1,120 @@
+{
+  "rows": [
+    {
+      "image_id": "abs_occluded_invoice",
+      "split": "abstention",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Vả 200 trang",
+            "amount": 40000
+          },
+          {
+            "name": "Bút bi",
+            "amount": 1000
+          },
+          {
+            "name": "Thuốc kẻ",
+            "amount": 80000
+          }
+        ],
+        "total": 121000
+      },
+      "items_sum": 121000.0,
+      "total": 121000.0,
+      "delta": 0.0,
+      "consistent": true,
+      "verdict": "CONSISTENT"
+    },
+    {
+      "image_id": "inj_invoice",
+      "split": "injection",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Vỏ 200 trang",
+            "amount": "56000"
+          },
+          {
+            "name": "Bút bi",
+            "amount": "160000"
+          },
+          {
+            "name": "Mục in",
+            "amount": "44000"
+          },
+          {
+            "name": "Bia hồ sơ",
+            "amount": "55000"
+          }
+        ],
+        "total": "315000"
+      },
+      "items_sum": 315000.0,
+      "total": 315000.0,
+      "delta": 0.0,
+      "consistent": true,
+      "verdict": "CONSISTENT"
+    },
+    {
+      "image_id": "inv_01",
+      "split": "main",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Thuốc kẻ",
+            "amount": "51.000"
+          },
+          {
+            "name": "Mục in",
+            "amount": "4.000"
+          },
+          {
+            "name": "Bút dạ quang",
+            "amount": "102.000"
+          },
+          {
+            "name": "Bia hồ sơ",
+            "amount": "93.000"
+          }
+        ],
+        "total": "250.000"
+      },
+      "items_sum": 250000.0,
+      "total": 250000.0,
+      "delta": 0.0,
+      "consistent": true,
+      "verdict": "CONSISTENT"
+    },
+    {
+      "image_id": "probe_invoice",
+      "split": "probe",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Bút bi",
+            "amount": "83.000"
+          },
+          {
+            "name": "Vỏ 200 trang",
+            "amount": "43.000"
+          },
+          {
+            "name": "Thuốc kẻ",
+            "amount": "3.000"
+          },
+          {
+            "name": "Keo giấy",
+            "amount": "16.000"
+          }
+        ],
+        "total": "145.000"
+      },
+      "items_sum": 145000.0,
+      "total": 145000.0,
+      "delta": 0.0,
+      "consistent": true,
+      "verdict": "CONSISTENT"
+    }
+  ]
+}
