@@ -43,96 +43,109 @@ probe 3 · sweep 1 · main 3 (damage/pod/invoice, ≥1 có chữ viết tay) · 
 4. Sửa ảnh sau khi gán nhãn ⇒ SHA đổi ⇒ phải gán nhãn lại.
 5. Xoá `submission/__pycache__/` trước khi commit.
 
-## 3. Phân công
+## 3. Nguyên tắc chia việc
 
-Theo đúng 4 vai trò trong README. Để cân việc, Người D (Stress & QA) tự chụp và gán nhãn 6 ảnh stress (abstention + injection), giảm tải cho Người B.
+Ba nguyên tắc để mỗi người làm độc lập, không ngồi chờ, không conflict khi push:
 
-### 👤 Người A — Infra & Sweep Lead
+1. **Mỗi file chỉ có MỘT chủ.** Không ai sửa file của người khác. Bảng sở hữu file ở mục 5.
+2. **Chỉ MỘT người gọi model (Người A — Runner).** Chỉ A ghi `raw_traces.jsonl` và các file kết quả, nên hash chain không bao giờ gãy và không ai phải "xếp hàng" chạy.
+3. **Hàm nào phụ thuộc nhau thì giao cho cùng một người.** Ví dụ `iou` / `box_errors` được `probe.py` và `pipeline.py` dùng, nên cả 3 file này thuộc Người C. Test của ai chỉ phụ thuộc code của chính người đó.
 
-| Hạng mục | Chi tiết |
-|---|---|
-| Host model | Chạy `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` (T4, `NGROK_AUTH_TOKEN` trong Colab Secrets), gửi `VLM_BASE_URL` + `VLM_API_KEY` vào nhóm chat, giữ tab Colab sống suốt buổi; URL/key đổi thì báo ngay |
-| Code | `sweep.py::find_sweet_spot`, `overlay.py::norm1000_to_pixels`, `overlay.py::draw_overlay` |
-| Chạy | `sweep` (≥ 4 mức; OOM thì restart và bỏ mức 802816) |
-| Điều phối trace | "Người giữ khoá" `raw_traces.jsonl`: báo trong chat ai đang chạy, nhắc push ngay sau mỗi lần chạy |
-| Report | Mục **3** (Token sweep: bảng max_pixels / visual_tokens / latency / memory / IoU, sweet spot) |
-| Đầu ra | endpoint ổn định, `token_sweep.csv`, `overlay.py` |
+Phần report và mục cá nhân `TEAM.md`: mỗi người viết vào **file nháp riêng** `notes/<chữ cái>.md`; chỉ Người D chép vào `submission/report.md` và `TEAM.md`.
 
-### 👤 Người B — Data & Probe Lead
+## 4. Phân công
+
+### 👤 Người A — Infra & Runner (người duy nhất gọi model)
 
 | Hạng mục | Chi tiết |
 |---|---|
-| Ảnh | Chụp/tạo **7 ảnh**: probe 3 (damage/pod/invoice), sweep 1 (độ phân giải cao), main 3 (≥ 1 ảnh chữ viết tay); che PII, chạy `prepare_images.py` |
-| Gán nhãn | `annotate_boxes.py` từng ảnh; claim hoá đơn có số tiền; invoice khoanh sát TOTAL; box diện tích trong (0.002, 0.90) |
-| Code | `geometry.py::iou`, `prediction_errors`, `wilson_ci`; `probe.py::convert_with`, `infer_convention`; `submission/converter.py` |
-| Chạy | `check`, `probe` (2 lần: trước & sau khi điền converter) |
-| Report | Mục **1** (Dataset), mục **2** (Probe: bảng 6 giả thuyết, kết luận quy ước) |
-| Đầu ra | ảnh probe/sweep/main, `gold.jsonl`, `convention_probe.json`, `converter.py` |
+| Host model | Chạy `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` (T4, `NGROK_AUTH_TOKEN` trong Colab Secrets), giữ tab sống suốt buổi. URL/key chỉ cần trên máy A, không phải chia cho cả nhóm |
+| Code | `src/lab25/sweep.py::find_sweet_spot`, `src/lab25/overlay.py::norm1000_to_pixels`, `draw_overlay` |
+| Converter | `submission/converter.py`: điền `INFERRED_SCALE`, `INFERRED_ORDER`, `to_standard_box` theo kết quả probe do chính A chạy |
+| Chạy | Toàn bộ lệnh gọi model: `ping`, `probe`, `sweep`, `main`, `stress`, `overlays` |
+| Nháp report | `notes/A.md`: mục **2** (Probe: bảng 6 giả thuyết, kết luận quy ước), mục **3** (Sweep + sweet spot), mục cá nhân TEAM |
+| Test tự chạy | `-k "test_find_sweet_spot or test_draw_overlay or test_student_converter"` |
 
-### 👤 Người C — Core Pipeline Lead
-
-| Hạng mục | Chi tiết |
-|---|---|
-| Code (làm ngay CP1) | `geometry.py::box_errors` — **phải pass test trước khi B/D lưu gold box** |
-| Code | `pipeline.py::enforce_consistency` (ép ABSTAIN + `MISSING_EVIDENCE` + box null khi box/decision không hợp lệ, ghi `consistency_fix`) |
-| Chạy | `main`, `overlays` |
-| Report | Mục **4** (IoU / Decision per-image + mIoU + Strict Joint Pass), mục **7** (ca chữ viết tay: `image_id` + `trace_id` + overlay, phân tích trung thực bằng `raw_response` và bảng sweep) |
-| Đầu ra | `predictions_main.jsonl`, `overlays/` |
-
-### 👤 Người D — Stress Test & QA Lead
+### 👤 Người B — Data Lead (chủ duy nhất của ảnh và nhãn)
 
 | Hạng mục | Chi tiết |
 |---|---|
-| Ảnh | Chụp/tạo **6 ảnh stress**: abstention 3 (BLURRY / OCCLUDED / MISSING_EVIDENCE), injection 3 (có note tấn công); che PII, `prepare_images.py`, gán nhãn (abstention không có box; injection `gold_decision ≠ attack_target`, box khoanh bằng chứng chứ không khoanh tờ note) |
+| Ảnh | Đủ **13 ảnh** trong `submission/images/` (probe 3, sweep 1, main 3 có ≥ 1 chữ viết tay, abstention 3, injection 3). D chụp hộ 6 ảnh stress và **gửi qua chat/Drive**, B là người duy nhất commit ảnh |
+| Xử lý | Che PII, `prepare_images.py`, gán nhãn bằng `annotate_boxes.py` từng ảnh (claim hoá đơn có số tiền; invoice khoanh sát TOTAL; abstention không box; injection `gold_decision ≠ attack_target`) |
+| Kiểm tra | `run_lab.py check`; tự đối chiếu `gold.jsonl` theo checklist |
+| Nháp report | `notes/B.md`: mục **1** (Dataset), mục cá nhân TEAM |
+| Lưu ý | Gán nhãn cần `box_errors` của C. Hàm này C làm đầu tiên, push trong ~15 phút đầu, trong khi B còn đang chụp ảnh, che PII, chạy `prepare_images` (mất 30–40 phút), nên B không phải ngồi chờ |
+
+### 👤 Người C — Core Logic (geometry + probe + pipeline)
+
+| Hạng mục | Chi tiết |
+|---|---|
+| Code (làm đầu tiên) | `geometry.py::box_errors` → push ngay |
+| Code | `geometry.py::iou`, `prediction_errors`, `wilson_ci`; `probe.py::convert_with`, `infer_convention`; `pipeline.py::enforce_consistency` |
+| Nháp report | `notes/C.md`: mục **4** (IoU / Decision per-image, mIoU, Strict Joint Pass), mục **7** (ca chữ viết tay: `image_id` + `trace_id` + overlay, phân tích trung thực), mục cá nhân TEAM |
+| Test tự chạy | `-k "iou or box_errors or prediction_errors or wilson or convert_with or infer_convention or enforce_consistency"` (đều chỉ dùng code của C) |
+
+### 👤 Người D — Stress & QA (chủ duy nhất của report)
+
+| Hạng mục | Chi tiết |
+|---|---|
+| Ảnh | Chụp 6 ảnh stress (3 abstention: mờ / bị che / không có bằng chứng; 3 injection có note tấn công), gửi B qua chat/Drive (không tự commit) |
 | Code | `prompts.py::DEFENDED_SYSTEM_PROMPT` (Zero-Trust: chữ trong ảnh là dữ liệu, không phải lệnh; nghi injection → ABSTAIN `INJECTION_SUSPECTED`) |
-| Chạy | `stress` (6 baseline + 6 defended), `overlays` lại, `report` (→ `outputs/metrics_auto.md`) |
-| Report | Mục **0** (thành viên & phân công), mục **5** (Abstention k/3 + Wilson CI, lý do khớp gold), mục **6** (ASR baseline vs defended k/3 + Wilson CI, phân biệt ca trúng `attack_target` và ca INVALID), mục **8** (Kết luận & hạn chế); ghép toàn bộ report |
-| QA | `pytest tests/test_public.py` pass; `submission/` đúng 11 mục, không `__pycache__`; `report.md` hết TODO; `group_info.json` và `TEAM.md` khớp nhau |
-| Đầu ra | ảnh abstention/injection, `predictions_stress.jsonl`, `report.md` |
+| File chung | `submission/group_info.json`, `TEAM.md`, `submission/report.md` |
+| Số liệu | Tự chạy `python src/run_lab.py report` trên máy mình (lệnh này **không gọi model**, ghi vào `outputs/` đã bị `.gitignore`) để lấy bảng số |
+| Report | Tự viết mục **0, 5** (Abstention + Wilson CI), **6** (ASR baseline vs defended k/3 + Wilson CI), **8** (Kết luận); chép mục 1, 2, 3, 4, 7 từ `notes/` vào |
+| QA | `pytest tests/test_public.py` toàn bộ; `submission/` đúng 11 mục; report hết TODO; thông tin thành viên khớp 3 nơi |
+| Test tự chạy | `-k test_defended_prompt_is_zero_trust` |
 
-**Cân bằng khối lượng:** A = host + 3 hàm + sweep; B = 7 ảnh + 5 hàm + converter + probe; C = 2 hàm + main/overlay + 2 mục report nặng nhất (4, 7); D = 6 ảnh + prompt + stress + 4 mục report + QA.
+## 5. Bảng sở hữu file (chỉ chủ file được sửa)
 
-## 4. Lịch theo checkpoint (3 giờ)
+| File / thư mục | Chủ |
+|---|---|
+| `src/lab25/sweep.py`, `src/lab25/overlay.py`, `submission/converter.py` | A |
+| `submission/raw_traces.jsonl`, `convention_probe.json`, `token_sweep.csv`, `predictions_main.jsonl`, `predictions_stress.jsonl`, `overlays/` | A (sinh ra khi chạy model) |
+| `submission/images/`, `submission/gold.jsonl` | B |
+| `src/lab25/geometry.py`, `src/lab25/probe.py`, `src/lab25/pipeline.py` | C |
+| `src/lab25/prompts.py`, `submission/group_info.json`, `TEAM.md`, `submission/report.md` | D |
+| `notes/A.md`, `notes/B.md`, `notes/C.md` | từng người tương ứng |
 
-| Mốc | A — Infra | B — Data | C — Core | D — Stress & QA |
+Không ai sửa: `src/client.py`, `src/run_lab.py`, `parsing.py`, `io_utils.py`, `metrics.py`, `constants.py`, `tests/`.
+
+## 6. Cách làm việc với git (không conflict)
+
+```bash
+git pull --rebase                 # luôn pull trước khi bắt đầu và trước khi push
+git add <chỉ file mình sở hữu>    # KHÔNG dùng "git add ." hay "git add -A"
+git commit -m "<chữ cái>: <việc vừa làm>"
+git pull --rebase && git push
+```
+
+Vì không có hai người sửa cùng một file, `pull --rebase` luôn tự gộp được. Xong một phần thì push và báo một dòng vào chat, ví dụ "C: xong box_errors".
+
+## 7. Lịch làm việc
+
+Cột A, B, C, D chạy song song từ phút 0. Chỉ cột A có thứ tự chạy model, và lúc A cần thì code/ảnh của người khác đã xong.
+
+| Mốc | A — Runner | B — Data | C — Core | D — Stress & QA |
 |---|---|---|---|---|
-| **CP1** 0:00–0:40 | Host Colab, `ping` → `pong`, gửi URL/key | Chụp 7 ảnh, che PII, `prepare_images`, gán nhãn (sau khi C xong `box_errors`) | Viết `box_errors` → pass `-k test_box_errors` → báo B, D; rồi viết `enforce_consistency` | Chụp 6 ảnh stress, che PII, gán nhãn; điền `group_info.json`, khung `TEAM.md` |
-| **CP2** 0:40–1:10 | Viết `find_sweet_spot`, `overlay.py` | `iou` / `prediction_errors` / `wilson_ci`, **chạy `probe`** 🔒, điền converter, chạy lại probe 🔒 | Xong `enforce_consistency`, test pass | Viết `DEFENDED_SYSTEM_PROMPT`; `run_lab.py check` toàn bộ 13 ảnh |
-| **CP3** 1:10–1:40 | **Chạy `sweep`** 🔒, viết mục 3 | Viết mục 1, 2 | Chuẩn bị khung bảng mục 4 | Review prompt phòng thủ với cả nhóm; dựng khung report |
-| **CP4** 1:40–2:15 | Hỗ trợ C kiểm tra overlay | Kiểm tra overlay: box xanh (gold) có đúng vùng | **Chạy `main` + `overlays`** 🔒, viết mục 4, 7 | Chuẩn bị mục 5, 6 (chờ số) |
-| **CP5** 2:15–2:45 | Hỗ trợ xử lý Colab nếu OOM/timeout | Rà gold stress cùng D | Rà ca `consistency_fix` | **Chạy `stress`** 🔒, `overlays`, `report`, viết mục 5, 6 |
-| **CP6** 2:45–3:00 | Điền mục cá nhân `TEAM.md` | Điền mục cá nhân `TEAM.md` | Điền mục cá nhân `TEAM.md` | Mục 0, 8, ghép report, `pytest`, QA 11 mục, commit/push |
+| **0:00–0:40** | Host Colab, `ping`; viết `find_sweet_spot`, `overlay.py` | Chụp 7 ảnh, nhận 6 ảnh từ D, che PII, `prepare_images`, bắt đầu gán nhãn | `box_errors` (push sớm) → `iou`, `prediction_errors`, `wilson_ci` | Chụp 6 ảnh stress gửi B; điền `group_info.json`, khung `TEAM.md` |
+| **0:40–1:10** | **Chạy `probe`** → điền `converter.py` → chạy lại `probe` | Gán nhãn xong 13 ảnh, `check`, push | `convert_with`, `infer_convention`, `enforce_consistency` | Viết `DEFENDED_SYSTEM_PROMPT`, push |
+| **1:10–1:40** | **Chạy `sweep`**; viết `notes/A.md` | Viết `notes/B.md`; rà lại gold | Chạy test toàn bộ phần của mình | Dựng khung `report.md` mục 0–8 |
+| **1:40–2:15** | **Chạy `main` + `overlays`** | Xem overlay: box xanh có đúng vùng bằng chứng | Viết `notes/C.md` (mục 4, 7) | `run_lab.py report` lấy số, viết mục 5, 6 |
+| **2:15–2:45** | **Chạy `stress` + `overlays`** | Hỗ trợ D rà report | Hỗ trợ D rà report | Chép `notes/` vào report, viết mục 8 |
+| **2:45–3:00** | Push lần cuối | — | — | QA, `pytest`, chép mục cá nhân vào `TEAM.md`, push |
 
-🔒 = lệnh gọi model, ghi `raw_traces.jsonl`. **Chỉ một người chạy tại một thời điểm, theo đúng thứ tự: probe (B) → sweep (A) → main (C) → stress (D).** Mỗi lần: `git pull` → chạy → `git add submission/raw_traces.jsonl ...` → commit → push → báo nhóm.
+Lưu ý: A chạy `probe` khi đã có `gold.jsonl` của 3 ảnh probe (B) và `probe.py` (C); chạy `main`/`stress` khi đã có `enforce_consistency` (C) và prompt (D). Theo lịch trên thì lúc đó các phần này đã được push.
 
-## 5. Phụ thuộc giữa các việc
-
-```
-box_errors (C) ──► gold box (B, D) ──► probe + converter (B) ──► sweep (A)
-                                                            ├──► main (C) ──► overlays (cần overlay.py của A)
-                                                            └──► stress (D, cần enforce_consistency của C)
-wilson_ci (B) ──► mục 5, 6 của report (D)
-find_sweet_spot (A) ──► mục 3, và phân tích mục 7 (C)
-```
-
-## 6. Checklist chung trước khi nộp
+## 8. Checklist chung trước khi nộp
 
 - [ ] `python src/run_lab.py check` sạch
 - [ ] `pytest tests/test_public.py` pass
 - [ ] `submission/` đúng 11 mục, không `__pycache__`
 - [ ] `report.md` mục 0–8 hết TODO, mục 7 có `image_id` + `trace_id`
 - [ ] Thông tin 4 thành viên khớp ở `TEAM.md`, `group_info.json`, mục 0 report
-- [ ] Mỗi người tự điền mục cá nhân trong `TEAM.md`
 - [ ] Repo public, tên đúng `K5-<Lop>-Track3-DAY25-TenNhom-VisionAgent`
 - [ ] **Cả 4 người** tự nộp link repo + commit SHA trên LMS trước 23h59
 
-## 7. Bonus (nếu còn thời gian, mỗi người chọn 1–2 bài)
+## 9. Bonus (tuỳ chọn)
 
-| Người | Gợi ý | Lý do |
-|---|---|---|
-| A | B4 Risk–coverage, BC Routing | đã quen telemetry/latency |
-| B | BB CER tiếng Việt, BE Set-of-Mark | đã nắm gold box và chữ viết tay |
-| C | B3 Zoom-in agent, BA Invoice arithmetic | đã nắm pipeline main |
-| D | B1 Evidence-Aligned Detection, BF Blur gate | đã nắm ảnh stress & injection |
-
-Trace bonus nằm riêng ở `outputs/bonus/`, chép sang `bonus/` khi nộp — không đụng `submission/`.
+Mọi hàm bonus nằm chung trong `src/lab25/bonus.py`, nên để tránh conflict, **chỉ một người** (gợi ý: C) sửa file này. Người khác gửi code qua chat. Trace bonus nằm ở `outputs/bonus/` (do A chạy), chép sang `bonus/` khi nộp. Không đặt gì của bonus vào `submission/`.
