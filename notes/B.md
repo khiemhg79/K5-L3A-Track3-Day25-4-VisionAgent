@@ -47,7 +47,7 @@ mang tính minh hoạ.
 
 ## Mục cá nhân — chép vào `TEAM.md`
 
-## HoVaTen-MSSV
+## Hoàng Gia Khiêm - 2A202603540
 
 - Vai trò: Data Lead (Người B)
 - Phần đã làm (file / commit):

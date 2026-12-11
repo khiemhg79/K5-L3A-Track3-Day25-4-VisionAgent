@@ -48,7 +48,7 @@ Chạy `python src/run_lab.py sweep` trên ảnh `sweep_damage` (3200×2400, v�
 
 ## Mục cá nhân TEAM (`TEAM.md`)
 
-### HoangQuangDat-2A202603808
+### Hoàng Quang Đạt - 2A202603808
 
 - Vai trò: Infra & Runner (Người A)
 - Phần đã làm (file / commit):

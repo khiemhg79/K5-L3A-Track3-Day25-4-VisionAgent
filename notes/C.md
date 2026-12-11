@@ -74,7 +74,7 @@ tả cùng một vùng *trước khi* chạy model, nếu không IoU sẽ phạt
 
 ## Mục cá nhân (TEAM.md)
 
-### NguyenDinhQuang-2A202603620
+### Nguyễn Đình Quang - 2A202603620
 
 - Vai trò: Core Pipeline Lead (Người C — geometry + probe + pipeline)
 - Phần đã làm (file / commit): `src/lab25/geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`),
