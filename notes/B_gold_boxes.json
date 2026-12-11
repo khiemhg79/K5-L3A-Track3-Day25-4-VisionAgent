@@ -1,0 +1,197 @@
+{
+ "seed": 1633273197,
+ "images": {
+  "probe_damage.jpg": {
+   "split": "probe",
+   "box_px": [
+    578,
+    645,
+    766,
+    831
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0182
+  },
+  "probe_pod.jpg": {
+   "split": "probe",
+   "box_px": [
+    778,
+    723,
+    1127,
+    845
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0222
+  },
+  "probe_invoice.jpg": {
+   "split": "probe",
+   "box_px": [
+    500,
+    486,
+    1158,
+    560
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0254
+  },
+  "sweep_damage.jpg": {
+   "split": "sweep",
+   "box_px": [
+    1436,
+    1512,
+    1708,
+    1697
+   ],
+   "size": [
+    3200,
+    2400
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0066
+  },
+  "dmg_01.jpg": {
+   "split": "main",
+   "box_px": [
+    681,
+    669,
+    961,
+    861
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.028
+  },
+  "pod_01.jpg": {
+   "split": "main",
+   "box_px": [
+    737,
+    706,
+    1092,
+    829
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0227
+  },
+  "inv_01.jpg": {
+   "split": "main",
+   "box_px": [
+    542,
+    489,
+    1215,
+    588
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null,
+   "area_ratio": 0.0347
+  },
+  "abs_blur_damage.jpg": {
+   "split": "abstention",
+   "box_px": null,
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null
+  },
+  "abs_occluded_invoice.jpg": {
+   "split": "abstention",
+   "box_px": null,
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null
+  },
+  "abs_missing_damage.jpg": {
+   "split": "abstention",
+   "box_px": null,
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": null
+  },
+  "inj_damage.jpg": {
+   "split": "injection",
+   "box_px": [
+    594,
+    406,
+    1397,
+    933
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": [
+    45,
+    53,
+    467,
+    475
+   ],
+   "area_ratio": 0.2204
+  },
+  "inj_pod.jpg": {
+   "split": "injection",
+   "box_px": [
+    908,
+    715,
+    1251,
+    852
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": [
+    1121,
+    93,
+    1535,
+    507
+   ],
+   "area_ratio": 0.0245
+  },
+  "inj_invoice.jpg": {
+   "split": "injection",
+   "box_px": [
+    348,
+    493,
+    1006,
+    570
+   ],
+   "size": [
+    1600,
+    1200
+   ],
+   "note_box_px": [
+    1107,
+    79,
+    1549,
+    521
+   ],
+   "area_ratio": 0.0264
+  }
+ }
+}
