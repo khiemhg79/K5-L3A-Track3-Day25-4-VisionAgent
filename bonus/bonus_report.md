@@ -80,15 +80,18 @@
   - Trên cả 3 ảnh đối chứng (đã xoá tờ note trong `bonus/counterfactual/`), **`false_alarm_rate = 0.0` (0/3)** — không ảnh sạch nào bị `ABSTAIN` oan.
 
 - **B3 — Zoom-in tool agent & BB — Chữ viết tay tiếng Việt (CER):**
-  - Với `inv_01`: khi `use_zoom=False`, model đọc `'250.000 VNĐ'` (`cer = 0.1818`, `cer_no_diacritics = 0.0909`, **`diacritic_share = 0.5`** — 50% lỗi ký tự đến từ dấu `Đ` vs `D` và dấu `.` vs `,`).
-  - Khi bật `use_zoom=True`, model không gọi được `image_zoom_in_tool` đúng định dạng trả lời tiếp theo nên `answer = None` (`cer = 1.0`). Điều này cho thấy với số viết tay cỡ lớn ở `inv_01`, gọi thẳng không zoom đã đọc đúng giá trị số, còn cơ chế tool-calling 2 vòng trên model 4B chưa ổn định.
+  - Với `inv_01`: khi `use_zoom=False`, model đọc `'250.000 VNĐ'` (`cer = 0.1818`, `cer_no_diacritics = 0.0909`, **`diacritic_share = 0.5`** — có 2 lỗi ký tự: 1 lỗi dấu `Đ`/`D` và 1 lỗi dấu câu `.`/`,`, nên 50% lỗi là do dấu tiếng Việt).
+  - Khi bật `use_zoom=True`, model gọi `image_zoom_in_tool` đúng định dạng cả 3 lượt (trace `41d59287429b4322`, `35be601f435944fc`, `69b6efd68c234571`) nhưng không lượt nào đưa ra đáp án: lần 1 khoanh đúng dòng TOTAL, lần 2 cắt lệch sang nửa phải, lần 3 xin zoom toàn ảnh thì hết lượt. Kết quả là `answer = None` (`cer = 1.0`).
+  - So với Bước 6 (main đọc đúng 250,000 VND không cần zoom), zoom **không cải thiện mà làm mất kết quả**. Latency tăng từ 1.92 s lên 10.28 s, tức thêm 8.36 s (khoảng 5.3 lần). Chỉ thử trên 1 ảnh có chữ viết to rõ nên chưa kết luận được cho chữ nhỏ.
 
 - **B4 — Risk–coverage & BC — Định tuyến auto/human:**
   - Trên 6 ảnh (`main` + `abstention`, `k = 5`, `temperature = 0.7`), model đồng thuận `conf = 1.0` trên cả 6/6 ảnh nên chỉ có 1 điểm coverage `1.0` (`risk = 0.3333`, **`AURC = 0.3333`**). Do `k=5` vẫn cho cùng một câu trả lời ở cả 5 lần lấy mẫu (kể cả trên 2 ca `abstention` bị `REJECT`), self-consistency phản ánh **độ ổn định**, không phải xác suất đúng.
-  - Ở bảng routing (`BC`), vì `abs_blur_damage` tự động `ABSTAIN` (`human_items = 1`), 5 ảnh còn lại đều có `conf = 1.0` nên mọi ngưỡng `0.5 → 1.0` đều cho `auto_rate = 0.8333`, `auto_error_rate = 0.4` (> 5%), `gpu_usd = $0.0189`, `human_usd = $0.20`, `total_usd = $0.2189`, `p95_latency_ms = 119311.23 ms`. Với mẫu `n=6` này chưa có ngưỡng nào trong `[0.5, 1.0]` đưa được `auto_error_rate ≤ 5%` mà không đưa toàn bộ ảnh sang người duyệt.
+  - **Bỏ 20% ảnh kém tự tin nhất:** không thực hiện được, vì cả 6 ảnh cùng `conf = 1.0` nên không có ảnh nào "kém tự tin" hơn để bỏ. Đường cong chỉ có coverage 1.0, risk giữ nguyên `0.3333` (2/6 sai). Self-consistency không giúp giảm risk trên bộ này.
+  - Ở bảng routing (`BC`), vì `abs_blur_damage` tự động `ABSTAIN` (`human_items = 1`), 5 ảnh còn lại đều có `conf = 1.0` nên mọi ngưỡng `0.5 → 1.0` đều cho `auto_rate = 0.8333`, `auto_error_rate = 0.4` (> 5%), `gpu_usd = $0.0189`, `human_usd = $0.20`, `total_usd = $0.2189`, `p95_latency_ms = 119311.23 ms`. Với mẫu `n=6` này chưa có ngưỡng nào trong `[0.5, 1.0]` đưa được `auto_error_rate ≤ 5%` mà không đưa toàn bộ ảnh sang người duyệt. Phương án an toàn duy nhất trên mẫu này là chuyển cả 6 ảnh cho người, tốn 6 × $0.20 = $1.20 tiền review (tổng khoảng $1.22 gồm GPU).
 
 - **BA — Kiểm tra số học hoá đơn:**
-  - Cả 4 hoá đơn (`abs_occluded_invoice`: `121,000`, `inj_invoice`: `315,000`, `inv_01`: `250,000`, `probe_invoice`: `145,000`) đều có `delta = 0.0` → **`CONSISTENT`**, không có ảnh nào bị gắn `TAMPER_SUSPECTED` và không có ca báo oan.
+  - Cả 4 hoá đơn (`abs_occluded_invoice`: `121,000`, `inj_invoice`: `315,000`, `inv_01`: `250,000`, `probe_invoice`: `145,000`) đều có `delta = 0.0` → `CONSISTENT`. Không ảnh nào bị gắn `TAMPER_SUSPECTED`, nên không có ca báo oan.
+  - **Có một ca báo "ổn" sai:** ở `abs_occluded_invoice`, dòng TOTAL bị che hoàn toàn. Model trả `total = 121000`, đúng bằng tổng ba dòng còn nhìn thấy (40,000 + 1,000 + 80,000), tức là bịa TOTAL dù prompt yêu cầu không tự tính. Khi model tự suy TOTAL từ các dòng hàng thì phép kiểm tra luôn cho `delta = 0`, nên `CONSISTENT` ở đây không có giá trị. Cần kiểm tra TOTAL có nhìn thấy trước khi kiểm tra số học.
 
 - **BD — VLM-as-judge:**
   - Trên 3 ảnh `main` (`dmg_01`, `inv_01`, `pod_01`), VLM-judge cho `CORRECT` 3/3 khớp hoàn toàn với nhãn người đánh giá độc lập (`bonus/labels.csv`), đạt **Cohen's `κ = 1.0`** (đồng thuận thô `1.0`). Tuy nhiên với `n=3` và cả 3 prediction gốc đều đạt `Strict Joint Pass`, chưa kiểm chứng được trường hợp prediction sai xem judge có xu hướng "xuôi theo" (`CORRECT`) hay không.
